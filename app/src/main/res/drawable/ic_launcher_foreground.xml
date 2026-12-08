@@ -4,24 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Cat-eared speech bubble with diagonal pen clearance moat -->
     <path
-        android:fillColor="#FF6B35"
-        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0" />
+        android:fillColor="#B94372"
+        android:pathData="M43.28,72.42A23.8,23.8 0 0,0 69.49,71.25Q72.2,74.2 76.8,74.6Q74.4,69.8 76.11,63.9A23.8,23.8 0 0,0 78.38,45.44C79.2,39.5 78.6,32.8 76.2,28.8Q75.2,27.0 73.2,27.8C69.8,29.2 68.5,31.2 68.11,31.82A23.8,23.8 0 0,0 42.89,31.82C42.5,31.2 41.2,29.2 37.8,27.8Q35.8,27.0 34.8,28.8C32.4,32.8 31.8,39.5 32.62,45.44A23.8,23.8 0 0,0 35.46,64.84L58.71,41.58A5.45,5.45 0 0,1 66.42,49.29Z" />
+    <!-- Diagonal pen barrel -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,42l12,-8l12,8l-4,12l-16,0z" />
+        android:fillColor="#B94372"
+        android:pathData="M42.95,60.74L60.27,43.42A3.05,3.05 0 0,1 64.58,47.73L47.26,65.05A3.05,3.05 0 0,1 42.95,60.74Z" />
+    <!-- Fountain pen nib with open ink slit and breather hole -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M42,54a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" />
+        android:fillColor="#B94372"
+        android:pathData="M29.96,76.96L33.75,66.89L38.91,64.42L43.58,69.09L41.11,74.25L31.04,78.04L36.46,72.42A1.9,1.9 0 1,0 35.58,71.54Z" />
+    <!-- Dual 4-point AI rewrite sparkles -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M62,54a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M46,60a8,4 0,0 0,16 0" />
-    <path
-        android:fillColor="#FF6B35"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2"
-        android:pathData="M36,34l-4,-8M72,34l4,-8M30,44l-8,0M78,44l8,0" />
+        android:fillColor="#E78EA9"
+        android:pathData="M46.06,37.36C46.06,41.2 48.42,43.56 52.26,43.56C48.42,43.56 46.06,45.92 46.06,49.76C46.06,45.92 43.7,43.56 39.86,43.56C43.7,43.56 46.06,41.2 46.06,37.36ZM57.16,60.17C57.16,63.33 59.1,65.27 62.26,65.27C59.1,65.27 57.16,67.21 57.16,70.37C57.16,67.21 55.22,65.27 52.06,65.27C55.22,65.27 57.16,63.33 57.16,60.17Z" />
 </vector>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launcher background -->
-    <color name="ic_launcher_background">#FFF5E6</color>
+    <!-- Launcher background (MD3 Neko Quill soft sakura-peach canvas) -->
+    <color name="ic_launcher_background">#FFEBE6</color>
 
     <!-- Material You 猫娘主题色板 — 暖橙/棕色系 -->
     <color name="md_theme_primary">#D97706</color>
