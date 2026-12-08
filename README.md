@@ -37,23 +37,33 @@
 
 ---
 
-## Persona 代码块规范（Spec v1）
+## 改写流程
 
-「工坊」采用「头部元数据 + 独立 `---` 分隔线 + 纯文本正文」格式以规避 JSON 转义错误：
-
-````markdown
-```Persona
-name: 人设名称（必填，1–32 字）
-description: 一句话简介（选填）
-tags: 标签1, 标签2（选填，最多 5 个）
----
-发信人身份：...
-语气特点：...
-改写习惯：...
-改写参考（草稿 → 发出）：
-- 原始短句 → 改写后短句
+```text
+QQ 点击发送
+  │
+  ▼
+SendMsgHook (三级兜底拦截 sendMsg/addSendMsg + ThreadLocal 防重入)
+  │
+  ▼
+MsgElementExtractor (仅提取 elementType == 1 且 atType == 0 的纯文本，保留 @提及/表情/图片)
+  │
+  ▼
+前置过滤 ──► 命中 "//" 前缀（去前缀直发）或纯链接/数字/符号（直接放行）
+  │
+  ▼
+缓存快路径 ─► 异步队列空闲且全部文本段命中 LRU 缓存 ─► 原地替换直发
+  │
+  ▼
+AsyncReplayDispatcher (放行 QQ UI 线程 + 单线程有界 FIFO 队列保序执行)
+  │
+  ▼
+AiRewriteService ─► PromptBuilder (发信人视角外层协议 + <source_msg> / <seg>)
+  │                ─► AiClient (在途并发去重，超时/异常自动回退原文)
+  │                ─► RewriteGuard.sanitize (剥离 <think>/标签/引号，补全 URL 边界空格)
+  ▼
+写回 textElement.content (保留 @提及 前导空格) ─► invokeOriginalMethod 无损重放
 ```
-````
 
 ---
 
