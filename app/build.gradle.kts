@@ -2,29 +2,30 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.neko.rewrite"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.neko.rewrite"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 18
-        versionName = "1.00"
+        targetSdk = 35
+        versionCode = 20
+        versionName = "2.0.0"
     }
 
-    // 仅当环境变量 KEYSTORE_PASS 存在时才启用签名；否则 release 仍产出 unsigned。
-    // 密码绝不写入本文件或仓库（.gitignore 已排除 *.keystore）。
+    val keystorePass = System.getenv("KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
+
     signingConfigs {
         create("release") {
-            System.getenv("KEYSTORE_PASS")?.let { pass ->
+            if (keystorePass != null) {
                 storeFile = File(rootDir, "neko-rewrite.keystore")
-                storePassword = pass
+                storePassword = keystorePass
                 keyAlias = "nekorewrite"
-                keyPassword = pass
+                keyPassword = keystorePass
             }
         }
     }
@@ -36,10 +37,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            System.getenv("KEYSTORE_PASS")?.let {
+            if (keystorePass != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -50,28 +56,50 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
+    lint {
+        // LSPosed API 93+ xposedsharedprefs intentionally hooks Context.MODE_WORLD_READABLE
+        disable += setOf("WorldReadableFiles")
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
 }
 
 dependencies {
-    // Xposed API (compileOnly — 不打包进 APK)
+    // Xposed API (compileOnly — never bundled into APK DEX)
     compileOnly("de.robv.android.xposed:api:82")
-    compileOnly("de.robv.android.xposed:api:82:sources")
 
-    // Material Design 3
-    implementation("com.google.android.material:material:1.11.0")
+    // Jetpack Compose (Material 3)
+    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // AppCompat
-    implementation("androidx.appcompat:appcompat:1.6.1")
+    // AndroidX Activity / Core / Lifecycle / ViewModel Compose
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
-    // Fragment
-    implementation("androidx.fragment:fragment-ktx:1.6.2")
-
-    // OkHttp — HTTP 客户端（AI API 调用）
+    // Networking, Coroutines & JSON Serialization
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
-    // Coroutines — 异步处理
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
-
-    // Serialization — JSON 序列化
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
+    // JVM Unit Testing
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
 }

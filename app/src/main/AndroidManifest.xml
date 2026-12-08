@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 网络权限（API 连通性测试） -->
+    <!-- 签名级配置同步广播权限（防止第三方应用伪造广播覆写 API Key / Prompt） -->
+    <permission
+        android:name="com.neko.rewrite.permission.SYNC_CONFIG"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.neko.rewrite.permission.SYNC_CONFIG" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Xposed 模块声明 -->
     <application
+        android:name="com.neko.rewrite.app.NekoApp"
         android:allowBackup="false"
-        android:supportsRtl="true"
-        android:label="QQ NekoRewrite"
         android:icon="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
         android:theme="@style/Theme.NekoRewrite">
 
-        <!-- Xposed/LSPosed 模块元数据 -->
+        <!-- Xposed / LSPosed API 93+ 模块元数据 -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
@@ -25,28 +28,32 @@
 
         <meta-data
             android:name="xposedminversion"
-            android:value="82" />
+            android:value="93" />
 
-        <!-- 可选：模块设置界面 -->
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
+
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
 
-        <!-- 设置界面 — 可从桌面启动 -->
+        <!-- Jetpack Compose 设置主界面 -->
         <activity
-            android:name="com.neko.rewrite.MainActivity"
+            android:name="com.neko.rewrite.app.MainActivity"
             android:exported="true"
-            android:label="QQ NekoRewrite"
-            android:theme="@style/Theme.NekoRewrite">
+            android:label="@string/app_name"
+            android:theme="@style/Theme.NekoRewrite"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Quick Settings 磁贴：一键启停猫娘改写（由 SystemUI 托管，不受 QQ 进程影响） -->
+        <!-- Quick Settings 磁贴：一键启停猫娘改写 -->
         <service
-            android:name="com.neko.rewrite.QuickTileService"
+            android:name="com.neko.rewrite.app.tile.QuickTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile_neko"
             android:label="@string/tile_label"
