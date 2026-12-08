@@ -13,7 +13,7 @@ android {
         applicationId = "com.neko.rewrite"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
+        versionCode = 22
         versionName = "2.0.0"
     }
 
