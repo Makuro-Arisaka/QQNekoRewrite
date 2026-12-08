@@ -13,8 +13,13 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         // Xposed API 仓库
-        maven { url = uri("https://api.xposed.info/") }
-        // JitPack（备选 Xposed 镜像）
+        maven {
+            url = uri("https://api.xposed.info/")
+            content {
+                includeGroup("de.robv.android.xposed")
+            }
+        }
+        // JitPack（备选镜像）
         maven { url = uri("https://jitpack.io") }
     }
 }

@@ -1,97 +1,92 @@
 # QQ NekoRewrite
 
-**还在制作中,有些功能可能还不能正常工作**
+基于 **LSPosed (API 93+)** 的 QQ 消息改写模块：拦截 NTQQ 底层发送管线，按自定义人设调用 OpenAI 兼容接口润色文本后无感重放发出。
 
-一个 LSPosed 模块：把你在 QQ 里发出的消息交给 AI 改写成**猫娘口吻**后发送。
+---
 
-> 「喵~ 主人的消息已经被改写好啦」
+## 核心特性
 
-基于 Hook QQ 9.1.35 的 `MsgService.sendMsg` 实现，在消息离开输入框、进入发送管线时静默拦截，AI 改写完成后自动发出——聊天界面内完全无感。
+- **无感语气改写 & 防回复协议**：Hook `MsgService.sendMsg`，外层注入发信人视角协议并隔离 `<source_msg>`，避免轻量模型把提问当成来信回复；移除 `temperature` 与 `max_tokens`，自动剥离 `<think>` 思考链与多余外层引号。
+- **首页「改写演练场」**：App 内直接试改任意文本，完整复用转义、过滤与改写管线并实时显示耗时。
+- **AI 人设工坊（SSE 流式 + 多会话持久化）**：复用现有模型进行多轮 Markdown 对话（思考过程独立折叠），支持类 DeepSeek 历史会话抽屉管理；AI 按 `Persona Spec v1` 生成的卡片可一键存入本地人设存档。
+- **本地人设存档 (SL)**：内置「懒散猫娘（默认）」与「嚣张雌小鬼」，支持新建、覆盖、重命名、删除及草稿差异覆盖提示。
+- **智能安全保护**：自动保留 `@提及`、图片与表情（多段纯文本合并批处理）；`//` 开头自动去前缀直发；纯链接、纯数字（验证码/金额）与纯符号自动跳过。
+- **可靠异步与安全同步**：`ThreadLocal` 防重入 + 200 条 LRU 缓存 + 单线程保序重放 + 并发合并，超时（默认 8 秒，可设 `1000–60000 ms`）自动回退原文；通过 `xposedsharedprefs` 与 `signature` 权限广播实现冷启与热更新同步，支持快捷磁贴与 Material You 动态取色。
 
-## 功能
+---
 
-- **猫娘改写** — 调用 OpenAI 兼容的 Chat API，将待发文本改写为猫娘语气；人设提示词可自定义
-- **多 AI 提供方** — 内置 DeepSeek / OpenAI / 智谱 GLM / 通义千问 / Kimi / 硅基流动预设，也可自定义端点；切换提供方自动填充端点与默认模型
-- **检查连接 / 获取可用模型** — 一键探测端点与 API Key 连通性，直接从 `/models` 拉取真实模型列表填充下拉框
-- **异步改写** — 改写请求在独立队列执行，不阻塞发送线程；相同请求自动合并（并发去重），改写结果 LRU 缓存（上限 200 条）省 token
-- **`//` 转义前缀** — 以 `//` 开头的消息跳过改写、去掉前缀原样发送，不消耗 token
-- **Quick Settings 磁贴** — 下拉菜单磁贴，一键启停改写（由 SystemUI 托管，不依赖 QQ 进程）
-- **改写 Toast** — 可选在发送时 Toast 显示实际发出的改写结果
-- **Material You** — 全 Material 3 界面，Android 12+ 动态取色跟随壁纸，沉浸式系统栏
-
-## 要求
+## 环境要求
 
 | 项目 | 要求 |
 |---|---|
-| QQ | 9.1.35（其他版本未测试，理论兼容） |
-| 框架 | LSPosed（Zygisk） |
-| 系统 | Android 8.0+（API 26；Android 12+ 可体验动态取色） |
-| 其他 | 任一 OpenAI 兼容 Chat API 的 Key |
+| 目标宿主 | QQ Android `9.1.35`（`com.tencent.mobileqq`） |
+| 注入框架 | LSPosed（Zygisk / Riru，需 **Xposed API 93+**） |
+| 系统版本 | Android 8.0+（`targetSdk = 35`，Android 12+ 支持动态取色） |
+| AI 接口 | 任意兼容 OpenAI Chat Completions 与 `/models` 的服务 |
 
-*不建议在QQ-9.1.35以上的版本使用QQ NekoRewrite。QQ在9.1.35以上的版本加强了相关检测,有封号风险。
+> 不建议在高于 `9.1.35` 的 QQ 版本使用，较高版本存在额外环境检测风控风险。
 
-## 安装
+---
 
-1. 从 [Releases](https://github.com/Makuro-Arisaka/QQNekoRewrite/releases) 下载 APK 并安装
-2. 在 LSPosed 管理器中启用 **QQ NekoRewrite**，作用域勾选 **QQ**
-3. 重启 QQ
-4. 打开模块设置页，填入 API 端点与 API Key，点击「检查连接」验证，保存即可
+## 快速上手
 
-## 工作原理
+1. 安装签名 APK，在 **LSPosed 管理器**启用模块并将作用域仅勾选 **QQ**。
+2. 打开模块确认首页状态为 `跨进程共享配置已就绪 (API 93)`，进入「**AI 接口**」选择服务商预设（DeepSeek / OpenAI / GLM / Qwen / Kimi / SiliconFlow 或自定义），填入 API Key 后打开模型列表自动拉取可用模型并保存。
+3. 在「**人设与存档**」切换内置/自定义人设，或在底栏「**工坊**」Tab 通过 AI 对话生成 `Persona` 卡片一键存入本地存档。
+4. 首次配置后重启一次 QQ（之后改开关、换人设或点快捷磁贴均实时热生效）。
 
+---
+
+## 改写流程
+
+```text
+QQ 点击发送
+  │
+  ▼
+SendMsgHook (三级兜底拦截 sendMsg/addSendMsg + ThreadLocal 防重入)
+  │
+  ▼
+MsgElementExtractor (仅提取 elementType == 1 且 atType == 0 的纯文本，保留 @提及/表情/图片)
+  │
+  ▼
+前置过滤 ──► 命中 "//" 前缀（去前缀直发）或纯链接/数字/符号（直接放行）
+  │
+  ▼
+缓存快路径 ─► 异步队列空闲且全部文本段命中 LRU 缓存 ─► 原地替换直发
+  │
+  ▼
+AsyncReplayDispatcher (放行 QQ UI 线程 + 单线程有界 FIFO 队列保序执行)
+  │
+  ▼
+AiRewriteService ─► PromptBuilder (发信人视角外层协议 + <source_msg> / <seg>)
+  │                ─► AiClient (在途并发去重，超时/异常自动回退原文)
+  │                ─► RewriteGuard.sanitize (剥离 <think>/标签/引号，补全 URL 边界空格)
+  ▼
+写回 textElement.content (保留 @提及 前导空格) ─► invokeOriginalMethod 无损重放
 ```
-QQ 输入框发送
-    │
-    ▼
-MsgService.sendMsg (全部 10 个重载)
-    │  hookAllMethods 兜底，反射按字段识别参数
-    ▼
-MessageInterceptor
-    │  `//` 前缀？ ──► 去前缀原样放行
-    ▼
-AiRewriteEngine ──► RewriteCache（LRU 命中直接返回）
-    │  并发合并：相同请求等待复用
-    ▼
-ChatApi（OpenAI 兼容 /chat/completions）
-    │
-    ▼
-猫娘版消息 ──► invokeOriginalMethod 重放
-```
 
-### 配置跨进程同步
+---
 
-模块运行在 QQ 进程，设置页在模块自身进程。配置通过**三通道冗余**（QQ 侧 SharedPreferences / `XSharedPreferences` / JSON 快照）+ `lastUpdated` 时间戳仲裁同步，QQ 重启后即使没有广播也能读到最新配置；运行中修改则通过广播即时生效。
+## 架构与构建
 
-## 自行构建
+项目执行单向依赖与双进程隔离：**仅 `hook/` 引用 Xposed API**，`core/` 保持纯 Kotlin（零 Android/Xposed 依赖），全套 16 个单元测试套件（70 项用例）可在本地 JVM 直接运行。
+
+- `core/` — 领域模型、提示词协议与防回复护栏、`RewriteGuard`、`AiClient`（同步/SSE 流式/探测/模型拉取）、`MarkdownParser`、`PersonaBlockParser`
+- `sync/` — `xposedsharedprefs` 跨进程同步、`ConfigBroadcast`、人设存档仓库 (`personas_v2.json`) 与工坊会话仓库 (`studio_chats_v1.json`)
+- `hook/` — `SendMsgHook`、防重入守卫、`MsgElementExtractor`、单线程保序重放队列
+- `app/` — Jetpack Compose M3 三 Tab 界面（`首页 / 工坊 / 设置`）、二级配置页与快捷磁贴服务
 
 ```bash
-# 需要 JDK 17+，依赖已配置代理缓存时可直接离线构建
-./gradlew assembleDebug          # 调试包
-./gradlew assembleRelease        # 未签名 release（传入 KEYSTORE_PASS 环境变量则自动签名）
+./gradlew testDebugUnitTest      # 运行 JVM 单元测试（Windows 请使用 gradlew.bat）
+./gradlew lintDebug              # 运行 Android Lint 静态检查
+./gradlew assembleDebug          # 构建 Debug APK
+./gradlew assembleRelease        # 构建 Release APK（设置 KEYSTORE_PASS 时自动签名）
 ```
 
-> 本仓库不含签名密钥。`*.keystore` 已被 `.gitignore` 排除，请自建 keystore 或使用 debug 包。
+> 私钥 `*.keystore` 与构建产物已由 `.gitignore` 排除；自签 Release 需在根目录放置 `neko-rewrite.keystore` 并配置环境变量 `KEYSTORE_PASS`。
 
-## 目录结构
+---
 
-```
-app/src/main/java/com/neko/rewrite/
-├── MainHook.kt            # Xposed 入口，hook 注册 / 配置加载 / 快速开关
-├── MessageInterceptor.kt  # sendMsg 拦截与改写后重放
-├── AiRewriteEngine.kt     # 改写队列、并发合并、超时兜底
-├── RewriteCache.kt        # 改写结果 LRU 缓存
-├── ChatApi / ProviderPresets / PromptManager
-├── ConfigManager.kt       # 三通道跨进程配置同步
-├── LspStatus.kt           # LSP 心跳广播状态检测
-├── QuickTileService.kt    # Quick Settings 磁贴：下拉菜单一键启停改写
-├── ApiProbe.kt            # 连接探测 / 模型列表拉取
-└── MainActivity + ui/     # Material 3 设置界面
-```
+## 免责声明 & License
 
-## 免责声明
-
-本项目仅供学习交流，请勿用于骚扰、欺骗等场景。改写后的消息由 AI 生成，发送前请自行确认内容（建议开启「改写 Toast」）。使用本模块产生的一切后果由使用者自行承担。
-
-## License
-
-见 [LICENSE](LICENSE)
+本项目仅供学习与技术交流，请勿用于骚扰或欺骗场景；改写内容由第三方模型生成，建议开启「显示改写结果 Toast」确认发出文本，使用风险由使用者自行承担。开源协议见 [LICENSE](LICENSE)。
